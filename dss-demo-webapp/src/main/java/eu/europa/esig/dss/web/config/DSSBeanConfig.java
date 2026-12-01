@@ -24,6 +24,7 @@ import eu.europa.esig.dss.service.crl.FileCacheCRLSource;
 import eu.europa.esig.dss.service.crl.JdbcCacheCRLSource;
 import eu.europa.esig.dss.service.crl.OnlineCRLSource;
 import eu.europa.esig.dss.service.http.commons.CommonsDataLoader;
+import eu.europa.esig.dss.service.http.commons.CommonsHttpClientResponseHandler;
 import eu.europa.esig.dss.service.http.commons.FileCacheDataLoader;
 import eu.europa.esig.dss.service.http.commons.OCSPDataLoader;
 import eu.europa.esig.dss.service.http.proxy.ProxyConfig;
@@ -34,6 +35,7 @@ import eu.europa.esig.dss.service.x509.aia.JdbcCacheAIASource;
 import eu.europa.esig.dss.spi.attestation.revocation.AttestationRevocationSource;
 import eu.europa.esig.dss.spi.client.http.DSSFileLoader;
 import eu.europa.esig.dss.spi.client.http.IgnoreDataLoader;
+import eu.europa.esig.dss.spi.client.http.Protocol;
 import eu.europa.esig.dss.spi.lote.TrustedEntitiesCertificateSource;
 import eu.europa.esig.dss.spi.policy.SignaturePolicyProvider;
 import eu.europa.esig.dss.spi.tsl.TrustedListsCertificateSource;
@@ -103,6 +105,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.security.KeyStore.PasswordProtection;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 @Configuration
@@ -270,8 +273,14 @@ public class DSSBeanConfig {
 	@Value("${dataloader.connection.request.timeout}")
 	private int connectionRequestTimeout;
 
+	@Value("${dataloader.max.input.size}")
+	private long maxInputSize;
+
 	@Value("${dataloader.redirect.enabled}")
 	private boolean redirectEnabled;
+
+	@Value("${dataloader.request.timeout}")
+	private int requestTimeout;
 
 	@Value("${dataloader.use.system.properties}")
 	private boolean useSystemProperties;
@@ -370,8 +379,15 @@ public class DSSBeanConfig {
 	@Bean
 	public OnlineCRLSource onlineCRLSource() {
 		OnlineCRLSource onlineCRLSource = new OnlineCRLSource();
-		onlineCRLSource.setDataLoader(dataLoader());
+		onlineCRLSource.setDataLoader(crlDataLoader());
 		return onlineCRLSource;
+	}
+
+	@Bean
+	public CommonsDataLoader crlDataLoader() {
+		CommonsDataLoader dataLoader = dataLoader();
+		dataLoader.setAcceptedProtocols(Arrays.asList(Protocol.HTTP, Protocol.HTTPS, Protocol.LDAP));
+		return dataLoader;
 	}
 
 	@Bean
@@ -942,9 +958,13 @@ public class DSSBeanConfig {
 	private <C extends CommonsDataLoader> C configureCommonsDataLoader(C dataLoader) {
 		dataLoader.setTimeoutConnection(connectionTimeout);
 		dataLoader.setTimeoutConnectionRequest(connectionRequestTimeout);
+		dataLoader.setTimeoutRequest(requestTimeout);
 		dataLoader.setRedirectsEnabled(redirectEnabled);
 		dataLoader.setUseSystemProperties(useSystemProperties);
 		dataLoader.setProxyConfig(proxyConfig);
+		CommonsHttpClientResponseHandler responseHandler = new CommonsHttpClientResponseHandler();
+		responseHandler.setMaxInputSize(maxInputSize);
+		dataLoader.setHttpClientResponseHandler(responseHandler);
 		return dataLoader;
 	}
 
