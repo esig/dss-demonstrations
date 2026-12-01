@@ -650,6 +650,7 @@ public class DSSBeanConfig {
 				LOG.error(String.format("Unable to parse policy: %s", e.getMessage()), e);
 			}
 		}
+		service.setSignaturePolicyProvider(signaturePolicyProvider());
 		return service;
 	}
 	
@@ -708,6 +709,7 @@ public class DSSBeanConfig {
 		RemoteAttestationValidationService attestationValidationService = new RemoteAttestationValidationService();
 		attestationValidationService.setVerifier(certificateVerifier());
 		attestationValidationService.setAttestationRevocationSource(attestationRevocationSource());
+		attestationValidationService.setSignaturePolicyProvider(signaturePolicyProvider());
 		return attestationValidationService;
 	}
 
