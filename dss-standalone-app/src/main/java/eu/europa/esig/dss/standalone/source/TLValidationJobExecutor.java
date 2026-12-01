@@ -11,6 +11,7 @@ import eu.europa.esig.dss.tsl.job.TLValidationJob;
 import eu.europa.esig.dss.tsl.source.LOTLSource;
 import eu.europa.esig.dss.utils.Utils;
 import eu.europa.esig.dss.validation.job.cache.CacheCleaner;
+import eu.europa.esig.dss.validation.job.sync.AcceptAllStrategy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -46,6 +47,8 @@ public class TLValidationJobExecutor {
 
 		LOTLSource europeanLOTL = europeanLOTL();
 		job.setListOfTrustedListSources(europeanLOTL);
+
+		job.setSynchronizationStrategy(new AcceptAllStrategy<>());
 
 		return job;
 	}
