@@ -12,6 +12,7 @@ import eu.europa.esig.dss.cbades.signature.CBAdESService;
 import eu.europa.esig.dss.jades.signature.JAdESService;
 import eu.europa.esig.dss.lote.job.LoTEValidationJob;
 import eu.europa.esig.dss.lote.source.LoLoTESource;
+import eu.europa.esig.dss.lote.sync.LoTEExpirationAndSignatureCheckStrategy;
 import eu.europa.esig.dss.model.DSSException;
 import eu.europa.esig.dss.model.tsl.LOTLInfo;
 import eu.europa.esig.dss.model.tsl.TLInfo;
@@ -69,6 +70,7 @@ import eu.europa.esig.dss.tsl.function.XMLOtherTSLPointer;
 import eu.europa.esig.dss.tsl.job.TLValidationJob;
 import eu.europa.esig.dss.tsl.sha2.Sha2FileCacheDataLoader;
 import eu.europa.esig.dss.tsl.source.LOTLSource;
+import eu.europa.esig.dss.tsl.sync.ExpirationAndSignatureCheckStrategy;
 import eu.europa.esig.dss.utils.Utils;
 import eu.europa.esig.dss.ws.attestation.creation.common.RemoteAttestationPresentationService;
 import eu.europa.esig.dss.ws.attestation.creation.common.RemoteAttestationPresentationServiceImpl;
@@ -205,6 +207,18 @@ public class DSSBeanConfig {
 	@Value("${tl.loader.alert.lotl.oj.url.enable}")
 	private boolean lotlAlertOJUrlEnabled;
 
+	@Value("${tl.loader.sync.lotl.invalid}")
+	private boolean syncLotlInvalid;
+
+	@Value("${tl.loader.sync.lotl.expired}")
+	private boolean syncLotlExpired;
+
+	@Value("${tl.loader.sync.tl.invalid}")
+	private boolean syncTlInvalid;
+
+	@Value("${tl.loader.sync.tl.expired}")
+	private boolean syncTlExpired;
+
 	@Value("${cron.lote.loader.enable}")
 	private boolean loteEnabled;
 
@@ -222,6 +236,18 @@ public class DSSBeanConfig {
 
 	@Value("${lote.loader.lote.list.types}")
 	private List<String> loteListTypes;
+
+	@Value("${lote.loader.sync.lolote.invalid}")
+	private boolean syncLoloteInvalid;
+
+	@Value("${lote.loader.sync.lolote.expired}")
+	private boolean syncLoloteExpired;
+
+	@Value("${lote.loader.sync.lote.invalid}")
+	private boolean syncLoteInvalid;
+
+	@Value("${lote.loader.sync.lote.expired}")
+	private boolean syncLoteExpired;
 
 	@Value("${dss.server.signing.keystore.type}")
 	private String serverSigningKeystoreType;
@@ -766,6 +792,7 @@ public class DSSBeanConfig {
 		job.setOnlineDataLoader(onlineLoader());
 		job.setTLAlerts(tlAlerts());
 		job.setLOTLAlerts(lotlAlerts(europeanLOTL));
+		job.setSynchronizationStrategy(tlSynchronizationStrategy());
 		return job;
 	}
 
@@ -822,6 +849,15 @@ public class DSSBeanConfig {
 		LOTLLocationChangeDetection lotlLocationDetection = new LOTLLocationChangeDetection(source);
 		LogLOTLLocationChangeAlertHandler handler = new LogLOTLLocationChangeAlertHandler();
 		return new LOTLAlert(lotlLocationDetection, handler);
+	}
+
+	private ExpirationAndSignatureCheckStrategy tlSynchronizationStrategy() {
+		ExpirationAndSignatureCheckStrategy strategy = new ExpirationAndSignatureCheckStrategy();
+		strategy.setAcceptInvalidListOfTrustedLists(syncLotlInvalid);
+		strategy.setAcceptExpiredListOfTrustedLists(syncLotlExpired);
+		strategy.setAcceptInvalidTrustedList(syncTlInvalid);
+		strategy.setAcceptExpiredTrustedList(syncTlExpired);
+		return strategy;
 	}
 
 	@Bean
@@ -901,6 +937,7 @@ public class DSSBeanConfig {
 		}
 		job.setOfflineDataLoader(offlineLoader());
 		job.setOnlineDataLoader(onlineLoader());
+		job.setSynchronizationStrategy(loteSynchronizationStrategy());
 		return job;
 	}
 
@@ -928,6 +965,15 @@ public class DSSBeanConfig {
 			}
 		}
 		return null;
+	}
+
+	private LoTEExpirationAndSignatureCheckStrategy loteSynchronizationStrategy() {
+		LoTEExpirationAndSignatureCheckStrategy strategy = new LoTEExpirationAndSignatureCheckStrategy();
+		strategy.setAcceptInvalidListOfLists(syncLoloteInvalid);
+		strategy.setAcceptExpiredListOfLists(syncLoloteExpired);
+		strategy.setAcceptInvalidList(syncLoteInvalid);
+		strategy.setAcceptExpiredList(syncLoteExpired);
+		return strategy;
 	}
 
 	@Bean
