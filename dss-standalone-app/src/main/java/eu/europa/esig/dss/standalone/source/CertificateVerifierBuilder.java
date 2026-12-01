@@ -2,14 +2,18 @@ package eu.europa.esig.dss.standalone.source;
 
 import eu.europa.esig.dss.alert.ExceptionOnStatusAlert;
 import eu.europa.esig.dss.service.crl.OnlineCRLSource;
+import eu.europa.esig.dss.service.http.commons.CommonsDataLoader;
 import eu.europa.esig.dss.service.http.commons.OCSPDataLoader;
 import eu.europa.esig.dss.service.ocsp.OnlineOCSPSource;
+import eu.europa.esig.dss.spi.client.http.Protocol;
 import eu.europa.esig.dss.spi.tsl.TrustedListsCertificateSource;
 import eu.europa.esig.dss.spi.validation.CertificateVerifier;
 import eu.europa.esig.dss.spi.validation.CommonCertificateVerifier;
 import eu.europa.esig.dss.spi.x509.CertificateSource;
 import eu.europa.esig.dss.spi.x509.CommonCertificateSource;
 import eu.europa.esig.dss.spi.x509.aia.DefaultAIASource;
+
+import java.util.Arrays;
 
 public class CertificateVerifierBuilder {
 
@@ -50,7 +54,9 @@ public class CertificateVerifierBuilder {
 
     private OnlineCRLSource onlineCRLSource() {
         OnlineCRLSource onlineCRLSource = new OnlineCRLSource();
-        onlineCRLSource.setDataLoader(DataLoaderConfigLoader.getDataLoader());
+        CommonsDataLoader dataLoader = (CommonsDataLoader) DataLoaderConfigLoader.getDataLoader();
+        dataLoader.setAcceptedProtocols(Arrays.asList(Protocol.HTTP, Protocol.HTTPS, Protocol.LDAP));
+        onlineCRLSource.setDataLoader(dataLoader);
         return onlineCRLSource;
     }
 
