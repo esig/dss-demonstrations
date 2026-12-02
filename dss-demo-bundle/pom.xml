@@ -18,7 +18,7 @@
 	<properties>
 		<jre.download.link>https://github.com/adoptium/temurin26-binaries/releases/download/jdk-26.0.2.1%2B1/OpenJDK26U-jre_x64_windows_hotspot_26.0.2.1_1.zip</jre.download.link>
 		<jre.root.folder>jdk-26.0.2.1+1-jre</jre.root.folder>
-		<tomcat.version>11.0.27</tomcat.version>
+		<tomcat.version>11.0.29</tomcat.version>
 		<tomcat.root.folder>apache-tomcat-${tomcat.version}</tomcat.root.folder>
 	</properties>
 
@@ -54,7 +54,7 @@
 			<plugin>
 				<groupId>io.github.download-maven-plugin</groupId>
 				<artifactId>download-maven-plugin</artifactId>
-				<version>2.1.0</version>
+				<version>2.2.0</version>
 				<executions>
 					<execution>
 						<phase>validate</phase>
@@ -106,22 +106,22 @@
 		<profile>
 			<id>java17</id>
 			<properties>
-				<jre.download.link>https://github.com/adoptium/temurin17-binaries/releases/download/jdk-17.0.20.1%2B1/OpenJDK17U-jre_x64_windows_hotspot_17.0.20.1_1.zip</jre.download.link>
-				<jre.root.folder>jdk-17.0.20.1+1-jre</jre.root.folder>
+				<jre.download.link>https://github.com/adoptium/temurin17-binaries/releases/download/jdk-17.0.21.1%2B2/OpenJDK17U-jre_x64_windows_hotspot_17.0.21.1_2.zip</jre.download.link>
+				<jre.root.folder>jdk-17.0.21.1+2-jre</jre.root.folder>
 			</properties>
 		</profile>
 		<profile>
 			<id>java21</id>
 			<properties>
-				<jre.download.link>https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.12.1%2B1/OpenJDK21U-jre_x64_windows_hotspot_21.0.12.1_1.zip</jre.download.link>
-				<jre.root.folder>jdk-21.0.12.1+1-jre</jre.root.folder>
+				<jre.download.link>https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.13.1%2B2/OpenJDK21U-jre_x64_windows_hotspot_21.0.13.1_2.zip</jre.download.link>
+				<jre.root.folder>jdk-21.0.13.1+2-jre</jre.root.folder>
 			</properties>
 		</profile>
 		<profile>
 			<id>java25</id>
 			<properties>
-				<jre.download.link>https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25.0.4.1%2B1/OpenJDK25U-jre_x64_windows_hotspot_25.0.4.1_1.zip</jre.download.link>
-				<jre.root.folder>jdk-25.0.4.1+1-jre</jre.root.folder>
+				<jre.download.link>https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25.0.5.1%2B2/OpenJDK25U-jre_x64_windows_hotspot_25.0.5.1_2.zip</jre.download.link>
+				<jre.root.folder>jdk-25.0.5.1+2-jre</jre.root.folder>
 			</properties>
 		</profile>
 	</profiles>
