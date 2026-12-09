@@ -18,6 +18,9 @@
 			/*<![CDATA[*/
 
 				var nexuUrl = /*[[@{${nexuUrl}+'/nexu.js'}]]*/ '';
+				var useDefaultSigningCertificate = /*[[${useDefaultSigningCertificate == true}]]*/ false;
+				var nexuDetected = /*[[${nexuDetected == true}]]*/ false;
+				var selectedSigningCertificateId = /*[[${rootUrl == 'sign-a-document' and nexuDetected == false and useDefaultSigningCertificate == false ? signingCertificateId : null}]]*/ null;
 				var fallbackUrl = $('#server-sign-js-source').attr('href');
 
 				function urlExists(url, callback) {
@@ -36,8 +39,9 @@
 					var script = document.createElement('script');
 					script.id = 'signingProcessScript';
 					script.type = 'text/javascript';
-					script.src = success ? nexuUrl : fallbackUrl;
-					if (!success) {
+					var useNexu = success && !selectedSigningCertificateId;
+					script.src = useNexu ? nexuUrl : fallbackUrl;
+					if (!useNexu) {
 						var serverSignUrl = $('#server-sign-source').attr('href');
 						script.setAttribute('data-server-sign-url', serverSignUrl);
 					}
@@ -92,7 +96,7 @@
 						$("#error").show();
 					} else {
 						updateProgressBar("Signing the digest...", "50%");
-						var digestAlgo = /*[[${digestAlgorithm.name}]]*/;
+						var digestAlgo = /*[[${digestAlgorithm.name()}]]*/;
 						nexu_sign_with_token_infos(tokenId, keyId, dataToSignResponse.dataToSign, digestAlgo, signDocument, error);
 					}
 				}
@@ -125,7 +129,7 @@
 						}
 						console.log(message);
 						if (message != null){
-							$("#errorcontent").html(message);
+							$("#errorcontent").text(message);
 						}
 					}
 					$("#error").show();

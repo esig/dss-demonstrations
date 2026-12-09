@@ -29,6 +29,7 @@ $.get("${nexuUrl}/nexu-info", function(data) {
 		console.log("Loading script...");
 
 		var onSuccess = function() {
+            $("#nexuDetected").val("true");
             $("#nexu_ready_alert").slideDown();
             $("#submit-button").prop('disabled', false);
         };
@@ -44,7 +45,9 @@ $.get("${nexuUrl}/nexu-info", function(data) {
 		
 	}
 }).fail(function() {
+    $("#nexuDetected").val("false");
     $("#nexu_missing_alert").slideDown();
+    $("#signingCertificateSelection").show().trigger("loadSigningCertificates");
     $("#submit-button").prop('disabled', false);
 });
 

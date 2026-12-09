@@ -460,7 +460,12 @@ public class SigningService {
 
 		try {
 			DSSDocument toSignDocument = WebAppUtils.toDSSDocument(form.getDocumentToSign());
-			SignatureAlgorithm sigAlgorithm = SignatureAlgorithm.getAlgorithm(form.getEncryptionAlgorithm(), form.getDigestAlgorithm());
+            SignatureAlgorithm sigAlgorithm;
+            if (parameters.getSignatureAlgorithm() != null && parameters.getSignatureAlgorithm().isPQCAlgorithm()) {
+                sigAlgorithm = parameters.getSignatureAlgorithm();
+            } else {
+			    sigAlgorithm = SignatureAlgorithm.getAlgorithm(form.getEncryptionAlgorithm(), form.getDigestAlgorithm());
+            }
 			SignatureValue signatureValue = new SignatureValue(sigAlgorithm, form.getSignatureValue());
 			DSSDocument signedDocument = service.signDocument(toSignDocument, parameters, signatureValue);
 			LOG.info("End signDocument with one document");

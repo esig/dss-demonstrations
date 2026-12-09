@@ -17,6 +17,26 @@ public class SignatureDocumentForm extends AbstractSignatureForm implements Cont
 
 	private ASiCContainerType containerType;
 
+	private boolean useDefaultSigningCertificate = true;
+
+	private String signingCertificateId;
+
+	public String getSigningCertificateId() {
+		return signingCertificateId;
+	}
+
+	public void setSigningCertificateId(String signingCertificateId) {
+		this.signingCertificateId = signingCertificateId;
+	}
+
+	public boolean isUseDefaultSigningCertificate() {
+		return useDefaultSigningCertificate;
+	}
+
+	public void setUseDefaultSigningCertificate(boolean useDefaultSigningCertificate) {
+		this.useDefaultSigningCertificate = useDefaultSigningCertificate;
+	}
+
 	public MultipartFile getDocumentToSign() {
 		return documentToSign;
 	}
