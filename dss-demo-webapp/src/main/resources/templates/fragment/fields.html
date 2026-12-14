@@ -214,6 +214,29 @@
     </div>
 </div>
 
+<div id="tspSelection" style="display: none;" th:fragment="field-tsp-selection">
+    <div class="form-group row">
+        <label class="col-sm-3 col-form-label" for="useDefaultTSP" th:text="#{label.use.default.tsp}"></label>
+        <div class="col-sm-5">
+            <div class="form-check">
+                <input class="form-check-input position-static" type="checkbox" th:field="*{useDefaultTSP}"
+                       id="useDefaultTSP" />
+            </div>
+        </div>
+    </div>
+    <div class="form-group row" id="tspList" style="display: none;">
+        <label class="col-sm-3 col-form-label" for="selectTSP" th:text="#{label.tsp}"></label>
+        <div class="col-sm-5">
+            <select th:field="*{tspName}" class="custom-select" id="selectTSP" disabled="disabled">
+                <option th:each="tspName : ${tspNames}" th:value="${tspName}" th:text="${tspName}"></option>
+            </select>
+        </div>
+        <div class="col-xs-3 col-md-offset-1">
+            <p th:if="${#fields.hasErrors('tspName')}" th:errors="*{tspName}" class="text-danger">Error</p>
+        </div>
+    </div>
+</div>
+
 <div class="form-group row" th:fragment="field-signature-packaging">
     <label class="col-sm-3 col-form-label" for="signaturePackaging" th:text="#{label.signature.packaging}"></label>
     <div class="col-sm-5">

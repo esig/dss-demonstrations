@@ -21,6 +21,26 @@ public class SignatureDocumentForm extends AbstractSignatureForm implements Cont
 
 	private String signingCertificateId;
 
+	private boolean useDefaultTSP = true;
+
+	private String tspName;
+
+	public boolean isUseDefaultTSP() {
+		return useDefaultTSP;
+	}
+
+	public void setUseDefaultTSP(boolean useDefaultTSP) {
+		this.useDefaultTSP = useDefaultTSP;
+	}
+
+	public String getTspName() {
+		return tspName;
+	}
+
+	public void setTspName(String tspName) {
+		this.tspName = tspName;
+	}
+
 	public String getSigningCertificateId() {
 		return signingCertificateId;
 	}

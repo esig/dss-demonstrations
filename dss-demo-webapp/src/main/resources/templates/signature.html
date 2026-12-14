@@ -28,6 +28,8 @@
 
                 <div th:replace="~{fragment/fields :: field-signing-certificate-selection}"></div>
 
+                <div th:replace="~{fragment/fields :: field-tsp-selection}"></div>
+
                 <div th:replace="~{fragment/nexu :: nexu-alert}"></div>
 
                 <div class="form-group row">
@@ -43,6 +45,7 @@
             <script type="text/javascript" th:src="@{/scripts/jsDigestAlgorithm.js}"></script>
             <script type="text/javascript" th:src="@{/scripts/jsSignatureLevel.js}"></script>
             <script type="text/javascript" th:src="@{/scripts/jsSigningCertificates.js}"></script>
+            <script type="text/javascript" th:src="@{/scripts/jsTSPSelection.js}"></script>
             <script type="text/javascript" th:src="@{/js/nexu-deploy.js}"></script>
             <script type="text/javascript">
 				$('[data-toggle="tooltip"]').tooltip();

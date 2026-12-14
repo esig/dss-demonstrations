@@ -86,6 +86,9 @@ public class SigningService {
 	@Autowired
 	private TSPSource tspSource;
 
+	@Autowired
+	private AdditionalTSPService additionalTSPService;
+
 	public boolean isMockTSPSourceUsed() {
 		return tspSource instanceof KeyEntityTSPSource;
 	}
@@ -112,7 +115,8 @@ public class SigningService {
 	@SuppressWarnings({ "rawtypes", "unchecked" })
 	public ToBeSigned getDataToSign(SignatureDocumentForm form) {
 		LOG.info("Start getDataToSign with one document");
-		DocumentSignatureService service = getSignatureService(form.getContainerType(), form.getSignatureForm(), form.isSignWithExpiredCertificate());
+		DocumentSignatureService service = getSignatureService(form.getContainerType(), form.getSignatureForm(),
+				form.isSignWithExpiredCertificate(), getTSPSource(form));
 
 		AbstractSignatureParameters parameters = fillParameters(form);
 
@@ -223,7 +227,8 @@ public class SigningService {
 	public TimestampToken getContentTimestamp(SignatureDocumentForm form) {
 		LOG.info("Start getContentTimestamp with one document");
 
-		DocumentSignatureService service = getSignatureService(form.getContainerType(), form.getSignatureForm());
+		DocumentSignatureService service = getSignatureService(form.getContainerType(), form.getSignatureForm(), false,
+				getTSPSource(form));
 		AbstractSignatureParameters parameters = fillParameters(form);
 
 		try {
@@ -454,7 +459,8 @@ public class SigningService {
 	@SuppressWarnings({ "rawtypes", "unchecked" })
 	public DSSDocument signDocument(SignatureDocumentForm form) {
 		LOG.info("Start signDocument with one document");
-		DocumentSignatureService service = getSignatureService(form.getContainerType(), form.getSignatureForm(), form.isSignWithExpiredCertificate());
+		DocumentSignatureService service = getSignatureService(form.getContainerType(), form.getSignatureForm(),
+				form.isSignWithExpiredCertificate(), getTSPSource(form));
 
 		AbstractSignatureParameters parameters = fillParameters(form);
 
@@ -595,6 +601,11 @@ public class SigningService {
 
 	@SuppressWarnings("rawtypes")
 	private DocumentSignatureService getSignatureService(ASiCContainerType containerType, SignatureForm signatureForm, boolean signWithExpiredCertificate) {
+		return getSignatureService(containerType, signatureForm, signWithExpiredCertificate, tspSource);
+	}
+
+	private DocumentSignatureService getSignatureService(ASiCContainerType containerType, SignatureForm signatureForm,
+			boolean signWithExpiredCertificate, TSPSource selectedTSPSource) {
 		CertificateVerifier cv = new CertificateVerifierBuilder(certificateVerifier).buildCompleteCopy();
 		if (signWithExpiredCertificate) {
 			cv.setAlertOnExpiredCertificate(new LogOnStatusAlert());
@@ -623,8 +634,15 @@ public class SigningService {
 					throw new IllegalArgumentException(String.format("Unknown signature form : %s", signatureForm));
 			}
 		}
-		service.setTspSource(tspSource);
+		service.setTspSource(selectedTSPSource);
 		return service;
+	}
+
+	private TSPSource getTSPSource(SignatureDocumentForm form) {
+		if (!form.isUseDefaultTSP()) {
+			return additionalTSPService.getTspSource(form.getTspName());
+		}
+		return tspSource;
 	}
 	
     @SuppressWarnings("rawtypes")

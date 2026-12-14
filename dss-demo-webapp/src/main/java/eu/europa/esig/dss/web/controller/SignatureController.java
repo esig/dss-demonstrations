@@ -24,6 +24,7 @@ import eu.europa.esig.dss.web.model.SignDocumentResponse;
 import eu.europa.esig.dss.web.model.SignResponse;
 import eu.europa.esig.dss.web.model.SignatureDocumentForm;
 import eu.europa.esig.dss.web.model.SigningCertificatesResponse;
+import eu.europa.esig.dss.web.service.AdditionalTSPService;
 import eu.europa.esig.dss.web.service.SigningCertificateListService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -63,9 +64,12 @@ public class SignatureController extends AbstractSignatureController {
 	@Autowired
 	private SigningCertificateListService signingCertificateListService;
 
+	@Autowired
+	private AdditionalTSPService additionalTSPService;
+
 	private static final String[] ALLOWED_FIELDS = { "documentToSign", "containerType", "signatureForm", "signaturePackaging",
 			"signatureLevel", "digestAlgorithm", "signWithExpiredCertificate", "addContentTimestamp",
-			"useDefaultSigningCertificate", "signingCertificateId", "nexuDetected" };
+			"useDefaultSigningCertificate", "signingCertificateId", "useDefaultTSP", "tspName", "nexuDetected" };
 
 	@InitBinder
 	public void initBinder(WebDataBinder webDataBinder) {
@@ -87,6 +91,7 @@ public class SignatureController extends AbstractSignatureController {
 		SignatureDocumentForm signatureDocumentForm = new SignatureDocumentForm();
 		signatureDocumentForm.setDigestAlgorithm(DigestAlgorithm.forName(defaultDigestAlgo, DigestAlgorithm.SHA256));
 		model.addAttribute("signatureDocumentForm", signatureDocumentForm);
+		model.addAttribute("tspNames", additionalTSPService.getTspNames());
 		return SIGNATURE_PARAMETERS;
 	}
 
@@ -97,7 +102,15 @@ public class SignatureController extends AbstractSignatureController {
 				&& (signatureDocumentForm.getSigningCertificateId() == null || signatureDocumentForm.getSigningCertificateId().isBlank())) {
 			result.rejectValue("signingCertificateId", "error.signing.certificate.mandatory", "Select a signing certificate.");
 		}
+		if (!signatureDocumentForm.isUseDefaultTSP()) {
+			if (signatureDocumentForm.getTspName() == null || signatureDocumentForm.getTspName().isBlank()) {
+				result.rejectValue("tspName", "error.tsp.selection.mandatory", "Select a TSP.");
+			} else if (!additionalTSPService.getTspNames().contains(signatureDocumentForm.getTspName())) {
+				result.rejectValue("tspName", "error.tsp.selection.invalid", "Select a valid TSP.");
+			}
+		}
 		if (result.hasErrors()) {
+			model.addAttribute("tspNames", additionalTSPService.getTspNames());
 			if (LOG.isDebugEnabled()) {
 				List<ObjectError> allErrors = result.getAllErrors();
 				for (ObjectError error : allErrors) {
@@ -113,6 +126,8 @@ public class SignatureController extends AbstractSignatureController {
 		model.addAttribute("useDefaultSigningCertificate", signatureDocumentForm.isUseDefaultSigningCertificate());
 		model.addAttribute("nexuDetected", signatureDocumentForm.isNexuDetected());
 		model.addAttribute("signingCertificateId", signatureDocumentForm.getSigningCertificateId());
+		model.addAttribute("useDefaultTSP", signatureDocumentForm.isUseDefaultTSP());
+		model.addAttribute("tspName", signatureDocumentForm.getTspName());
 		return SIGNATURE_PROCESS;
 	}
 
