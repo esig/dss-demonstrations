@@ -436,7 +436,15 @@ public class SigningService {
 			parameters.setCertificateChain(certificateChain);
 		}
 
-		fillTimestampParameters(parameters, form);
+        fillTimestampParameters(parameters, form);
+
+        if (signingCertificate.getSignatureAlgorithm().isPQCAlgorithm()
+                && (parameters instanceof PAdESSignatureParameters padesParameters)) {
+            padesParameters.setContentSize(250000);
+            if (SignatureProfile.BASELINE_LTA.equals(parameters.getSignatureLevel().getSignatureProfile())) {
+                padesParameters.getArchiveTimestampParameters().setContentSize(250000);
+            }
+        }
 	}
 
 	@SuppressWarnings({ "rawtypes", "unchecked" })
