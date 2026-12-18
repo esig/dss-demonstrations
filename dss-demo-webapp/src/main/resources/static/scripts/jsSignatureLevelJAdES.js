@@ -45,11 +45,11 @@ function loadSignatureLevels(serializationType) {
 function loadBase64UrlEncodedEtsiU(signatureLevel) {
     switch(signatureLevel) {
       case "JAdES-BASELINE-B":
-      case "JAdES-BASELINE-LTA":
         disableBase64UrlEncodedEtsiU(true);
         break;
       case "JAdES-BASELINE-T":
       case "JAdES-BASELINE-LT":
+        case "JAdES-BASELINE-LTA":
         disableBase64UrlEncodedEtsiU(false);
         break;
       default:
