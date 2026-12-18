@@ -186,8 +186,54 @@
         <select name="signatureLevel" class="custom-select" id="selectSignatureLevel">
         </select>
     </div>
-    <div class="col-xs-3 col-md-offset-1"> 	
+    <div class="col-xs-3 col-md-offset-1">
     	<p th:if="${#fields.hasErrors('signatureLevel')}" th:errors="*{signatureLevel}" class="text-danger">Error</p>
+    </div>
+</div>
+
+<div id="signingCertificateSelection" style="display: none;" th:fragment="field-signing-certificate-selection">
+    <div class="form-group row">
+        <label class="col-sm-3 col-form-label" for="useDefaultSigningCertificate" th:text="#{label.use.default.signing.certificate}"></label>
+        <div class="col-sm-5">
+            <div class="form-check">
+                <input class="form-check-input position-static" type="checkbox" th:field="*{useDefaultSigningCertificate}"
+                       th:id="'useDefaultSigningCertificate'" />
+            </div>
+        </div>
+    </div>
+    <div class="form-group row" id="signingCertificateList" style="display: none;">
+        <label class="col-sm-3 col-form-label" for="selectSigningCertificate" th:text="#{label.signing.certificate}"></label>
+        <div class="col-sm-5">
+            <select name="signingCertificateId" class="custom-select" id="selectSigningCertificate" disabled="disabled"
+                    th:attr="data-url=@{/sign-a-document/certificates},data-selected=*{signingCertificateId}">
+            </select>
+        </div>
+        <div class="col-xs-3 col-md-offset-1">
+            <p th:if="${#fields.hasErrors('signingCertificateId')}" th:errors="*{signingCertificateId}" class="text-danger">Error</p>
+        </div>
+    </div>
+</div>
+
+<div id="tspSelection" style="display: none;" th:fragment="field-tsp-selection">
+    <div class="form-group row">
+        <label class="col-sm-3 col-form-label" for="useDefaultTSP" th:text="#{label.use.default.tsp}"></label>
+        <div class="col-sm-5">
+            <div class="form-check">
+                <input class="form-check-input position-static" type="checkbox" th:field="*{useDefaultTSP}"
+                       id="useDefaultTSP" />
+            </div>
+        </div>
+    </div>
+    <div class="form-group row" id="tspList" style="display: none;">
+        <label class="col-sm-3 col-form-label" for="selectTSP" th:text="#{label.tsp}"></label>
+        <div class="col-sm-5">
+            <select th:field="*{tspName}" class="custom-select" id="selectTSP" disabled="disabled">
+                <option th:each="tspName : ${tspNames}" th:value="${tspName}" th:text="${tspName}"></option>
+            </select>
+        </div>
+        <div class="col-xs-3 col-md-offset-1">
+            <p th:if="${#fields.hasErrors('tspName')}" th:errors="*{tspName}" class="text-danger">Error</p>
+        </div>
     </div>
 </div>
 

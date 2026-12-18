@@ -32,10 +32,13 @@ public class TSLLoaderJob {
 	private String bcAsn1MaxConsDepth;
 
 	@Value("${bc.asn1.allow_zoneless_utctime:}")
-	private String bcAllowZonelessUtctime;
+	private String bcAsn1AllowZonelessUtctime;
 
 	@Value("${bc.pkcs1.strict_digestinfo:}")
-	private String bcStrictDigestInfo;
+	private String bcPkcs1StrictDigestInfo;
+
+	@Value("${bc.tsp.allow_inconsistent_signing_time:}")
+	private String bcTspAllowInconsistentSigningTime;
 
 	@Value("${xmlsec.manifest.max.references:}")
 	private String xmlsecManifestMaxRefsCount;
@@ -63,13 +66,17 @@ public class TSLLoaderJob {
 			LOG.info("Set {} : {}", Properties.ASN1_MAX_CONS_DEPTH, bcAsn1MaxConsDepth);
 			System.setProperty(Properties.ASN1_MAX_CONS_DEPTH, bcAsn1MaxConsDepth);
 		}
-		if (Utils.isStringNotEmpty(bcAllowZonelessUtctime)) {
-			LOG.info("Set {} : {}", Properties.ASN1_ALLOW_ZONELESS_UTCTIME, bcAllowZonelessUtctime);
-			System.setProperty(Properties.ASN1_ALLOW_ZONELESS_UTCTIME, bcAllowZonelessUtctime);
+		if (Utils.isStringNotEmpty(bcAsn1AllowZonelessUtctime)) {
+			LOG.info("Set {} : {}", Properties.ASN1_ALLOW_ZONELESS_UTCTIME, bcAsn1AllowZonelessUtctime);
+			System.setProperty(Properties.ASN1_ALLOW_ZONELESS_UTCTIME, bcAsn1AllowZonelessUtctime);
 		}
-		if (Utils.isStringNotEmpty(bcStrictDigestInfo)) {
-			LOG.info("Set {} : {}", Properties.PKCS1_STRICT_DIGESTINFO, bcStrictDigestInfo);
-			System.setProperty(Properties.PKCS1_STRICT_DIGESTINFO, bcStrictDigestInfo);
+		if (Utils.isStringNotEmpty(bcPkcs1StrictDigestInfo)) {
+			LOG.info("Set {} : {}", Properties.PKCS1_STRICT_DIGESTINFO, bcPkcs1StrictDigestInfo);
+			System.setProperty(Properties.PKCS1_STRICT_DIGESTINFO, bcPkcs1StrictDigestInfo);
+		}
+		if (Utils.isStringNotEmpty(bcTspAllowInconsistentSigningTime)) {
+			LOG.info("Set {} : {}", Properties.TSP_ALLOW_INCONSISTENT_SIGNING_TIME, bcTspAllowInconsistentSigningTime);
+			System.setProperty(Properties.TSP_ALLOW_INCONSISTENT_SIGNING_TIME, bcTspAllowInconsistentSigningTime);
 		}
 		if (Utils.isStringNotEmpty(xmlsecManifestMaxRefsCount)) {
 			LOG.info("Set org.apache.xml.security.maxReferences : {}", xmlsecManifestMaxRefsCount);

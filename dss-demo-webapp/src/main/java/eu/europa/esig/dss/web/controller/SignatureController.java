@@ -17,16 +17,21 @@ import eu.europa.esig.dss.web.WebAppUtils;
 import eu.europa.esig.dss.web.editor.ASiCContainerTypePropertyEditor;
 import eu.europa.esig.dss.web.editor.EnumPropertyEditor;
 import eu.europa.esig.dss.web.editor.SignatureLevelPropertyEditor;
+import eu.europa.esig.dss.web.exception.InternalServerException;
 import eu.europa.esig.dss.web.model.DataToSignParams;
 import eu.europa.esig.dss.web.model.GetDataToSignResponse;
 import eu.europa.esig.dss.web.model.SignDocumentResponse;
 import eu.europa.esig.dss.web.model.SignResponse;
 import eu.europa.esig.dss.web.model.SignatureDocumentForm;
+import eu.europa.esig.dss.web.model.SigningCertificatesResponse;
+import eu.europa.esig.dss.web.service.AdditionalTSPService;
+import eu.europa.esig.dss.web.service.SigningCertificateListService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -42,6 +47,8 @@ import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.bind.annotation.SessionAttributes;
 
 import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.security.GeneralSecurityException;
 import java.util.Date;
 import java.util.List;
 
@@ -54,8 +61,15 @@ public class SignatureController extends AbstractSignatureController {
 
 	private static final String SIGNATURE_PARAMETERS = "signature";
 
+	@Autowired
+	private SigningCertificateListService signingCertificateListService;
+
+	@Autowired
+	private AdditionalTSPService additionalTSPService;
+
 	private static final String[] ALLOWED_FIELDS = { "documentToSign", "containerType", "signatureForm", "signaturePackaging",
-			"signatureLevel", "digestAlgorithm", "signWithExpiredCertificate", "addContentTimestamp" };
+			"signatureLevel", "digestAlgorithm", "signWithExpiredCertificate", "addContentTimestamp",
+			"useDefaultSigningCertificate", "signingCertificateId", "useDefaultTSP", "tspName", "nexuDetected" };
 
 	@InitBinder
 	public void initBinder(WebDataBinder webDataBinder) {
@@ -77,13 +91,26 @@ public class SignatureController extends AbstractSignatureController {
 		SignatureDocumentForm signatureDocumentForm = new SignatureDocumentForm();
 		signatureDocumentForm.setDigestAlgorithm(DigestAlgorithm.forName(defaultDigestAlgo, DigestAlgorithm.SHA256));
 		model.addAttribute("signatureDocumentForm", signatureDocumentForm);
+		model.addAttribute("tspNames", additionalTSPService.getTspNames());
 		return SIGNATURE_PARAMETERS;
 	}
 
 	@RequestMapping(method = RequestMethod.POST)
 	public String sendSignatureParameters(Model model, HttpServletRequest response,
 										  @ModelAttribute("signatureDocumentForm") @Valid SignatureDocumentForm signatureDocumentForm, BindingResult result) {
+		if (!signatureDocumentForm.isNexuDetected() && !signatureDocumentForm.isUseDefaultSigningCertificate()
+				&& (signatureDocumentForm.getSigningCertificateId() == null || signatureDocumentForm.getSigningCertificateId().isBlank())) {
+			result.rejectValue("signingCertificateId", "error.signing.certificate.mandatory", "Select a signing certificate.");
+		}
+		if (!signatureDocumentForm.isUseDefaultTSP()) {
+			if (signatureDocumentForm.getTspName() == null || signatureDocumentForm.getTspName().isBlank()) {
+				result.rejectValue("tspName", "error.tsp.selection.mandatory", "Select a TSP.");
+			} else if (!additionalTSPService.getTspNames().contains(signatureDocumentForm.getTspName())) {
+				result.rejectValue("tspName", "error.tsp.selection.invalid", "Select a valid TSP.");
+			}
+		}
 		if (result.hasErrors()) {
+			model.addAttribute("tspNames", additionalTSPService.getTspNames());
 			if (LOG.isDebugEnabled()) {
 				List<ObjectError> allErrors = result.getAllErrors();
 				for (ObjectError error : allErrors) {
@@ -96,6 +123,11 @@ public class SignatureController extends AbstractSignatureController {
 		model.addAttribute("digestAlgorithm", signatureDocumentForm.getDigestAlgorithm());
 		model.addAttribute("rootUrl", "sign-a-document");
 		model.addAttribute("nexuUrl", nexuUrl);
+		model.addAttribute("useDefaultSigningCertificate", signatureDocumentForm.isUseDefaultSigningCertificate());
+		model.addAttribute("nexuDetected", signatureDocumentForm.isNexuDetected());
+		model.addAttribute("signingCertificateId", signatureDocumentForm.getSigningCertificateId());
+		model.addAttribute("useDefaultTSP", signatureDocumentForm.isUseDefaultTSP());
+		model.addAttribute("tspName", signatureDocumentForm.getTspName());
 		return SIGNATURE_PROCESS;
 	}
 
@@ -158,6 +190,17 @@ public class SignatureController extends AbstractSignatureController {
 		}
 		return null;
 	}
+
+    @RequestMapping(value = "/certificates", method = RequestMethod.GET, produces = MediaType.APPLICATION_JSON_VALUE)
+    @ResponseBody
+    public SigningCertificatesResponse getSigningCertificates() {
+        try {
+            return new SigningCertificatesResponse(signingCertificateListService.getCertificates());
+        } catch (Exception e) {
+            LOG.error("An error occurred during the retrieval of the certificates", e);
+            throw new InternalServerException("An error occurred during the retrieval of the certificates");
+        }
+    }
 
 	@ModelAttribute("asicContainerTypes")
 	public ASiCContainerType[] getASiCContainerTypes() {

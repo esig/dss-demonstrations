@@ -24,7 +24,11 @@ function nexu_get_identity_info(success_callback, error_callback) {
 }
 
 function transmitRequest(service, data, success_callback, error_callback) {
-	callUrl(serverSignUrl + "/" + service, "POST", data, success_callback, error_callback);
+	var url = serverSignUrl + "/" + service;
+	if (typeof selectedSigningCertificateId !== 'undefined' && selectedSigningCertificateId) {
+		url += "?selectedCertificateId=" + encodeURIComponent(selectedSigningCertificateId);
+	}
+	callUrl(url, "POST", data, success_callback, error_callback);
 }
 
 function callUrl(url, type, data, success_callback, error_callback) {

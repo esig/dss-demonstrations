@@ -97,6 +97,11 @@ public class MainController extends AbstractController {
             LOG.info("Set {} : {}", Properties.PKCS1_STRICT_DIGESTINFO, bcPkcs1StrictDigestInfo);
             System.setProperty(Properties.PKCS1_STRICT_DIGESTINFO, bcPkcs1StrictDigestInfo);
         }
+        String bcTspAllowInconsistentSigningTime = PropertyReader.getProperty("bc.tsp.allow_inconsistent_signing_time");
+        if (Utils.isStringNotEmpty(bcTspAllowInconsistentSigningTime)) {
+            LOG.info("Set {} : {}", Properties.TSP_ALLOW_INCONSISTENT_SIGNING_TIME, bcTspAllowInconsistentSigningTime);
+            System.setProperty(Properties.TSP_ALLOW_INCONSISTENT_SIGNING_TIME, bcTspAllowInconsistentSigningTime);
+        }
 
         String xmlsecManifestMaxRefsCount = PropertyReader.getProperty("xmlsec.manifest.max.references");
         if (Utils.isStringNotEmpty(xmlsecManifestMaxRefsCount)) {

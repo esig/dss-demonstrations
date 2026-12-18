@@ -12,6 +12,8 @@ import eu.europa.esig.dss.cbades.signature.CBAdESService;
 import eu.europa.esig.dss.jades.signature.JAdESService;
 import eu.europa.esig.dss.lote.job.LoTEValidationJob;
 import eu.europa.esig.dss.lote.source.LoLoTESource;
+import eu.europa.esig.dss.lote.sync.LoTEExpirationAndSignatureCheckStrategy;
+import eu.europa.esig.dss.lote.source.LoTESource;
 import eu.europa.esig.dss.model.DSSException;
 import eu.europa.esig.dss.model.tsl.LOTLInfo;
 import eu.europa.esig.dss.model.tsl.TLInfo;
@@ -24,6 +26,7 @@ import eu.europa.esig.dss.service.crl.FileCacheCRLSource;
 import eu.europa.esig.dss.service.crl.JdbcCacheCRLSource;
 import eu.europa.esig.dss.service.crl.OnlineCRLSource;
 import eu.europa.esig.dss.service.http.commons.CommonsDataLoader;
+import eu.europa.esig.dss.service.http.commons.CommonsHttpClientResponseHandler;
 import eu.europa.esig.dss.service.http.commons.FileCacheDataLoader;
 import eu.europa.esig.dss.service.http.commons.OCSPDataLoader;
 import eu.europa.esig.dss.service.http.proxy.ProxyConfig;
@@ -34,11 +37,13 @@ import eu.europa.esig.dss.service.x509.aia.JdbcCacheAIASource;
 import eu.europa.esig.dss.spi.attestation.revocation.AttestationRevocationSource;
 import eu.europa.esig.dss.spi.client.http.DSSFileLoader;
 import eu.europa.esig.dss.spi.client.http.IgnoreDataLoader;
+import eu.europa.esig.dss.spi.client.http.Protocol;
 import eu.europa.esig.dss.spi.lote.TrustedEntitiesCertificateSource;
 import eu.europa.esig.dss.spi.policy.SignaturePolicyProvider;
 import eu.europa.esig.dss.spi.tsl.TrustedListsCertificateSource;
 import eu.europa.esig.dss.spi.validation.CertificateVerifier;
 import eu.europa.esig.dss.spi.validation.CommonCertificateVerifier;
+import eu.europa.esig.dss.spi.x509.CertificateSource;
 import eu.europa.esig.dss.spi.x509.CommonTrustedCertificateSource;
 import eu.europa.esig.dss.spi.x509.KeyStoreCertificateSource;
 import eu.europa.esig.dss.spi.x509.aia.AIASource;
@@ -67,9 +72,10 @@ import eu.europa.esig.dss.tsl.function.XMLOtherTSLPointer;
 import eu.europa.esig.dss.tsl.job.TLValidationJob;
 import eu.europa.esig.dss.tsl.sha2.Sha2FileCacheDataLoader;
 import eu.europa.esig.dss.tsl.source.LOTLSource;
+import eu.europa.esig.dss.tsl.sync.ExpirationAndSignatureCheckStrategy;
 import eu.europa.esig.dss.utils.Utils;
-import eu.europa.esig.dss.ws.attestation.creation.common.RemoteAttestationPresentationServiceImpl;
 import eu.europa.esig.dss.ws.attestation.creation.common.RemoteAttestationPresentationService;
+import eu.europa.esig.dss.ws.attestation.creation.common.RemoteAttestationPresentationServiceImpl;
 import eu.europa.esig.dss.ws.attestation.creation.common.RemoteAttestationSDCreationService;
 import eu.europa.esig.dss.ws.attestation.creation.common.RemoteAttestationSDCreationServiceImpl;
 import eu.europa.esig.dss.ws.attestation.validation.common.RemoteAttestationValidationService;
@@ -79,6 +85,7 @@ import eu.europa.esig.dss.ws.server.signing.common.RemoteSignatureTokenConnectio
 import eu.europa.esig.dss.ws.signature.common.RemoteDocumentSignatureServiceImpl;
 import eu.europa.esig.dss.ws.signature.common.RemoteExternalCMSService;
 import eu.europa.esig.dss.ws.signature.common.RemoteExternalCMSServiceImpl;
+import eu.europa.esig.dss.ws.signature.common.RemoteListOfTrustedEntitiesSignatureServiceImpl;
 import eu.europa.esig.dss.ws.signature.common.RemoteMultipleDocumentsSignatureServiceImpl;
 import eu.europa.esig.dss.ws.signature.common.RemotePAdESWithExternalCMSService;
 import eu.europa.esig.dss.ws.signature.common.RemotePAdESWithExternalCMSServiceImpl;
@@ -103,6 +110,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.security.KeyStore.PasswordProtection;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 @Configuration
@@ -201,11 +209,26 @@ public class DSSBeanConfig {
 	@Value("${tl.loader.alert.lotl.oj.url.enable}")
 	private boolean lotlAlertOJUrlEnabled;
 
+	@Value("${tl.loader.sync.lotl.invalid}")
+	private boolean syncLotlInvalid;
+
+	@Value("${tl.loader.sync.lotl.expired}")
+	private boolean syncLotlExpired;
+
+	@Value("${tl.loader.sync.tl.invalid}")
+	private boolean syncTlInvalid;
+
+	@Value("${tl.loader.sync.tl.expired}")
+	private boolean syncTlExpired;
+
 	@Value("${cron.lote.loader.enable}")
 	private boolean loteEnabled;
 
 	@Value("${lote.loader.loloteUrl}")
-	private String loteUrl;
+	private String loloteUrl;
+
+	@Value("${lote.loader.loteUrls}")
+	private List<String> loteUrls;
 
 	@Value("${lote.loader.keystore.type}")
 	private String loteKeyStoreType;
@@ -218,6 +241,18 @@ public class DSSBeanConfig {
 
 	@Value("${lote.loader.lote.list.types}")
 	private List<String> loteListTypes;
+
+	@Value("${lote.loader.sync.lolote.invalid}")
+	private boolean syncLoloteInvalid;
+
+	@Value("${lote.loader.sync.lolote.expired}")
+	private boolean syncLoloteExpired;
+
+	@Value("${lote.loader.sync.lote.invalid}")
+	private boolean syncLoteInvalid;
+
+	@Value("${lote.loader.sync.lote.expired}")
+	private boolean syncLoteExpired;
 
 	@Value("${dss.server.signing.keystore.type}")
 	private String serverSigningKeystoreType;
@@ -270,8 +305,14 @@ public class DSSBeanConfig {
 	@Value("${dataloader.connection.request.timeout}")
 	private int connectionRequestTimeout;
 
+	@Value("${dataloader.max.input.size}")
+	private long maxInputSize;
+
 	@Value("${dataloader.redirect.enabled}")
 	private boolean redirectEnabled;
+
+	@Value("${dataloader.request.timeout}")
+	private int requestTimeout;
 
 	@Value("${dataloader.use.system.properties}")
 	private boolean useSystemProperties;
@@ -300,10 +341,10 @@ public class DSSBeanConfig {
 	public CommonsDataLoader dataLoader() {
 		return configureCommonsDataLoader(new CommonsDataLoader());
 	}
-	
+
 	@Bean
     public CommonsDataLoader trustAllDataLoader() {
-		CommonsDataLoader trustAllDataLoader = configureCommonsDataLoader(new CommonsDataLoader());
+		CommonsDataLoader trustAllDataLoader = new CommonsDataLoader();
 		trustAllDataLoader.setTrustStrategy(TrustAllStrategy.INSTANCE);
 		return trustAllDataLoader;
     }
@@ -370,8 +411,15 @@ public class DSSBeanConfig {
 	@Bean
 	public OnlineCRLSource onlineCRLSource() {
 		OnlineCRLSource onlineCRLSource = new OnlineCRLSource();
-		onlineCRLSource.setDataLoader(dataLoader());
+		onlineCRLSource.setDataLoader(crlDataLoader());
 		return onlineCRLSource;
+	}
+
+	@Bean
+	public CommonsDataLoader crlDataLoader() {
+		CommonsDataLoader dataLoader = dataLoader();
+		dataLoader.setAcceptedProtocols(Arrays.asList(Protocol.HTTP, Protocol.HTTPS, Protocol.LDAP));
+		return dataLoader;
 	}
 
 	@Bean
@@ -477,13 +525,24 @@ public class DSSBeanConfig {
 		certificateVerifier.setCrlSource(cachedCRLSource());
 		certificateVerifier.setOcspSource(cachedOCSPSource());
 		certificateVerifier.setAIASource(cachedAIASource());
-		certificateVerifier.setTrustedCertSources(trustedListSource(), trustedEntitiesListSource(), trustedCertificateSource());
+		certificateVerifier.setTrustedCertSources(trustedCertificateSources());
 
 		// Default configs
 		certificateVerifier.setAlertOnMissingRevocationData(new ExceptionOnStatusAlert());
 		certificateVerifier.setCheckRevocationForUntrustedChains(false);
 
 		return certificateVerifier;
+	}
+
+	@Bean
+	public CertificateSource[] trustedCertificateSources() {
+		List<CertificateSource> certificateSources = new ArrayList<>();
+		certificateSources.add(trustedListSource());
+		if (loteEnabled) {
+			certificateSources.add(trustedEntitiesListSource());
+		}
+		certificateSources.add(trustedCertificateSource());
+		return certificateSources.toArray(new CertificateSource[]{});
 	}
 
 	@Bean
@@ -597,6 +656,15 @@ public class DSSBeanConfig {
 	}
 
 	@Bean
+	public RemoteListOfTrustedEntitiesSignatureServiceImpl remoteListOfTrustedEntitiesSignatureService() {
+		RemoteListOfTrustedEntitiesSignatureServiceImpl service = new RemoteListOfTrustedEntitiesSignatureServiceImpl();
+		service.setXadesService(xadesService());
+		service.setJadesService(jadesService());
+		service.setCbadesService(cbadesService());
+		return service;
+	}
+
+	@Bean
 	public RemotePAdESWithExternalCMSService remotePadesWithExternalCmsService() {
 		RemotePAdESWithExternalCMSServiceImpl service = new RemotePAdESWithExternalCMSServiceImpl();
 		service.setService(padesWithExternalCmsService());
@@ -636,9 +704,10 @@ public class DSSBeanConfig {
 				LOG.error(String.format("Unable to parse policy: %s", e.getMessage()), e);
 			}
 		}
+		service.setSignaturePolicyProvider(signaturePolicyProvider());
 		return service;
 	}
-	
+
 	@Bean
 	public RemoteCertificateValidationService remoteCertificateValidationService() {
 		RemoteCertificateValidationService service = new RemoteCertificateValidationService();
@@ -665,7 +734,7 @@ public class DSSBeanConfig {
 		remoteSignatureTokenConnectionImpl.setToken(remoteToken());
 		return remoteSignatureTokenConnectionImpl;
 	}
-	
+
 	@Bean
 	public RemoteTimestampService timestampService() throws IOException {
 		RemoteTimestampService timestampService = new RemoteTimestampService();
@@ -694,6 +763,7 @@ public class DSSBeanConfig {
 		RemoteAttestationValidationService attestationValidationService = new RemoteAttestationValidationService();
 		attestationValidationService.setVerifier(certificateVerifier());
 		attestationValidationService.setAttestationRevocationSource(attestationRevocationSource());
+		attestationValidationService.setSignaturePolicyProvider(signaturePolicyProvider());
 		return attestationValidationService;
 	}
 
@@ -719,7 +789,7 @@ public class DSSBeanConfig {
 			throw new DSSException("Unable to load the file " + adesKeyStoreFilename, e);
 		}
 	}
-	
+
 	@Bean
 	public TLValidationJob job() {
 		TLValidationJob job = new TLValidationJob();
@@ -731,9 +801,10 @@ public class DSSBeanConfig {
 			job.setListOfTrustedListSources(europeanLOTL);
 		}
 		job.setOfflineDataLoader(offlineLoader());
-		job.setOnlineDataLoader(onlineLoader());
+		job.setOnlineDataLoader(onlineSha2Loader());
 		job.setTLAlerts(tlAlerts());
 		job.setLOTLAlerts(lotlAlerts(europeanLOTL));
+		job.setSynchronizationStrategy(tlSynchronizationStrategy());
 		return job;
 	}
 
@@ -792,13 +863,31 @@ public class DSSBeanConfig {
 		return new LOTLAlert(lotlLocationDetection, handler);
 	}
 
+	private ExpirationAndSignatureCheckStrategy tlSynchronizationStrategy() {
+		ExpirationAndSignatureCheckStrategy strategy = new ExpirationAndSignatureCheckStrategy();
+		strategy.setAcceptInvalidListOfTrustedLists(syncLotlInvalid);
+		strategy.setAcceptExpiredListOfTrustedLists(syncLotlExpired);
+		strategy.setAcceptInvalidTrustedList(syncTlInvalid);
+		strategy.setAcceptExpiredTrustedList(syncTlExpired);
+		return strategy;
+	}
+
+	@Bean
+	public DSSFileLoader onlineSha2Loader() {
+		FileCacheDataLoader onlineFileLoader = new FileCacheDataLoader();
+		onlineFileLoader.setCacheExpirationTime(-1);
+		onlineFileLoader.setDataLoader(tlDataLoader());
+		onlineFileLoader.setFileCacheDirectory(tlCacheDirectory());
+		return Sha2FileCacheDataLoader.initSha2DailyUpdateDataLoader(onlineFileLoader);
+	}
+
 	@Bean
 	public DSSFileLoader onlineLoader() {
 		FileCacheDataLoader onlineFileLoader = new FileCacheDataLoader();
 		onlineFileLoader.setCacheExpirationTime(-1);
 		onlineFileLoader.setDataLoader(tlDataLoader());
 		onlineFileLoader.setFileCacheDirectory(tlCacheDirectory());
-		return Sha2FileCacheDataLoader.initSha2DailyUpdateDataLoader(onlineFileLoader);
+		return onlineFileLoader;
 	}
 
 	@Bean
@@ -865,10 +954,16 @@ public class DSSBeanConfig {
 		LoTEValidationJob job = new LoTEValidationJob();
 		job.setTrustedEntitiesCertificateSource(trustedEntitiesListSource());
 		if (loteEnabled) {
-			job.setLoLoTESources(loloteSource());
+			if (Utils.isStringNotEmpty(loloteUrl)) {
+				job.setLoLoTESources(loloteSource());
+			}
+			if (Utils.isCollectionNotEmpty(loteUrls)) {
+				job.setLoTESources(loteSources());
+			}
 		}
 		job.setOfflineDataLoader(offlineLoader());
 		job.setOnlineDataLoader(onlineLoader());
+		job.setSynchronizationStrategy(loteSynchronizationStrategy());
 		return job;
 	}
 
@@ -879,7 +974,7 @@ public class DSSBeanConfig {
 
 	public LoLoTESource loloteSource() {
 		LoLoTESource listSource = new LoLoTESource();
-		listSource.setUrl(loteUrl);
+		listSource.setUrl(loloteUrl);
 		listSource.setCertificateSource(loteTrustedKeyStore());
 		listSource.setLotePredicate(otherListPointer ->
 				loteListTypes != null && loteListTypes.contains(otherListPointer.getType()));
@@ -896,6 +991,25 @@ public class DSSBeanConfig {
 			}
 		}
 		return null;
+	}
+
+	private LoTEExpirationAndSignatureCheckStrategy loteSynchronizationStrategy() {
+        LoTEExpirationAndSignatureCheckStrategy strategy = new LoTEExpirationAndSignatureCheckStrategy();
+        strategy.setAcceptInvalidListOfLists(syncLoloteInvalid);
+        strategy.setAcceptExpiredListOfLists(syncLoloteExpired);
+        strategy.setAcceptInvalidList(syncLoteInvalid);
+        strategy.setAcceptExpiredList(syncLoteExpired);
+        return strategy;
+    }
+
+	public LoTESource[] loteSources() {
+		LoTESource[] loteSources = new LoTESource[loteUrls.size()];
+		for (int i = 0; i < loteUrls.size(); i++) {
+			loteSources[i] = new LoTESource();
+			loteSources[i].setUrl(loteUrls.get(i));
+			loteSources[i].setCertificateSource(loteTrustedKeyStore());
+		}
+		return loteSources;
 	}
 
 	@Bean
@@ -942,9 +1056,13 @@ public class DSSBeanConfig {
 	private <C extends CommonsDataLoader> C configureCommonsDataLoader(C dataLoader) {
 		dataLoader.setTimeoutConnection(connectionTimeout);
 		dataLoader.setTimeoutConnectionRequest(connectionRequestTimeout);
+		dataLoader.setTimeoutRequest(requestTimeout);
 		dataLoader.setRedirectsEnabled(redirectEnabled);
 		dataLoader.setUseSystemProperties(useSystemProperties);
 		dataLoader.setProxyConfig(proxyConfig);
+		CommonsHttpClientResponseHandler responseHandler = new CommonsHttpClientResponseHandler();
+		responseHandler.setMaxInputSize(maxInputSize);
+		dataLoader.setHttpClientResponseHandler(responseHandler);
 		return dataLoader;
 	}
 

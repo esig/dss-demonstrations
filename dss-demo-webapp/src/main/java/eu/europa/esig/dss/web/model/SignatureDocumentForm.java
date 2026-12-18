@@ -17,6 +17,46 @@ public class SignatureDocumentForm extends AbstractSignatureForm implements Cont
 
 	private ASiCContainerType containerType;
 
+	private boolean useDefaultSigningCertificate = true;
+
+	private String signingCertificateId;
+
+	private boolean useDefaultTSP = true;
+
+	private String tspName;
+
+	public boolean isUseDefaultTSP() {
+		return useDefaultTSP;
+	}
+
+	public void setUseDefaultTSP(boolean useDefaultTSP) {
+		this.useDefaultTSP = useDefaultTSP;
+	}
+
+	public String getTspName() {
+		return tspName;
+	}
+
+	public void setTspName(String tspName) {
+		this.tspName = tspName;
+	}
+
+	public String getSigningCertificateId() {
+		return signingCertificateId;
+	}
+
+	public void setSigningCertificateId(String signingCertificateId) {
+		this.signingCertificateId = signingCertificateId;
+	}
+
+	public boolean isUseDefaultSigningCertificate() {
+		return useDefaultSigningCertificate;
+	}
+
+	public void setUseDefaultSigningCertificate(boolean useDefaultSigningCertificate) {
+		this.useDefaultSigningCertificate = useDefaultSigningCertificate;
+	}
+
 	public MultipartFile getDocumentToSign() {
 		return documentToSign;
 	}

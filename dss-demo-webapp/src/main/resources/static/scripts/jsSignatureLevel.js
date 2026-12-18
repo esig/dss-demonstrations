@@ -92,6 +92,7 @@ function updateSignatureLevel(signatureForm) {
                     text: data[idx]
                 }));
             });
+            $('#selectSignatureLevel').trigger('change');
         }
     });
 }
