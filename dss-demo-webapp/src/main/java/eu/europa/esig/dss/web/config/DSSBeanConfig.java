@@ -12,6 +12,7 @@ import eu.europa.esig.dss.cbades.signature.CBAdESService;
 import eu.europa.esig.dss.jades.signature.JAdESService;
 import eu.europa.esig.dss.lote.job.LoTEValidationJob;
 import eu.europa.esig.dss.lote.source.LoLoTESource;
+import eu.europa.esig.dss.lote.source.LoTESource;
 import eu.europa.esig.dss.model.DSSException;
 import eu.europa.esig.dss.model.tsl.LOTLInfo;
 import eu.europa.esig.dss.model.tsl.TLInfo;
@@ -41,6 +42,7 @@ import eu.europa.esig.dss.spi.policy.SignaturePolicyProvider;
 import eu.europa.esig.dss.spi.tsl.TrustedListsCertificateSource;
 import eu.europa.esig.dss.spi.validation.CertificateVerifier;
 import eu.europa.esig.dss.spi.validation.CommonCertificateVerifier;
+import eu.europa.esig.dss.spi.x509.CertificateSource;
 import eu.europa.esig.dss.spi.x509.CommonTrustedCertificateSource;
 import eu.europa.esig.dss.spi.x509.KeyStoreCertificateSource;
 import eu.europa.esig.dss.spi.x509.aia.AIASource;
@@ -70,8 +72,8 @@ import eu.europa.esig.dss.tsl.job.TLValidationJob;
 import eu.europa.esig.dss.tsl.sha2.Sha2FileCacheDataLoader;
 import eu.europa.esig.dss.tsl.source.LOTLSource;
 import eu.europa.esig.dss.utils.Utils;
-import eu.europa.esig.dss.ws.attestation.creation.common.RemoteAttestationPresentationServiceImpl;
 import eu.europa.esig.dss.ws.attestation.creation.common.RemoteAttestationPresentationService;
+import eu.europa.esig.dss.ws.attestation.creation.common.RemoteAttestationPresentationServiceImpl;
 import eu.europa.esig.dss.ws.attestation.creation.common.RemoteAttestationSDCreationService;
 import eu.europa.esig.dss.ws.attestation.creation.common.RemoteAttestationSDCreationServiceImpl;
 import eu.europa.esig.dss.ws.attestation.validation.common.RemoteAttestationValidationService;
@@ -208,7 +210,10 @@ public class DSSBeanConfig {
 	private boolean loteEnabled;
 
 	@Value("${lote.loader.loloteUrl}")
-	private String loteUrl;
+	private String loloteUrl;
+
+	@Value("${lote.loader.loteUrls}")
+	private List<String> loteUrls;
 
 	@Value("${lote.loader.keystore.type}")
 	private String loteKeyStoreType;
@@ -493,13 +498,24 @@ public class DSSBeanConfig {
 		certificateVerifier.setCrlSource(cachedCRLSource());
 		certificateVerifier.setOcspSource(cachedOCSPSource());
 		certificateVerifier.setAIASource(cachedAIASource());
-		certificateVerifier.setTrustedCertSources(trustedListSource(), trustedEntitiesListSource(), trustedCertificateSource());
+		certificateVerifier.setTrustedCertSources(trustedCertificateSources());
 
 		// Default configs
 		certificateVerifier.setAlertOnMissingRevocationData(new ExceptionOnStatusAlert());
 		certificateVerifier.setCheckRevocationForUntrustedChains(false);
 
 		return certificateVerifier;
+	}
+
+	@Bean
+	public CertificateSource[] trustedCertificateSources() {
+		List<CertificateSource> certificateSources = new ArrayList<>();
+		certificateSources.add(trustedListSource());
+		if (loteEnabled) {
+			certificateSources.add(trustedEntitiesListSource());
+		}
+		certificateSources.add(trustedCertificateSource());
+		return certificateSources.toArray(new CertificateSource[]{});
 	}
 
 	@Bean
@@ -747,7 +763,7 @@ public class DSSBeanConfig {
 			job.setListOfTrustedListSources(europeanLOTL);
 		}
 		job.setOfflineDataLoader(offlineLoader());
-		job.setOnlineDataLoader(onlineLoader());
+		job.setOnlineDataLoader(onlineSha2Loader());
 		job.setTLAlerts(tlAlerts());
 		job.setLOTLAlerts(lotlAlerts(europeanLOTL));
 		return job;
@@ -809,12 +825,21 @@ public class DSSBeanConfig {
 	}
 
 	@Bean
-	public DSSFileLoader onlineLoader() {
+	public DSSFileLoader onlineSha2Loader() {
 		FileCacheDataLoader onlineFileLoader = new FileCacheDataLoader();
 		onlineFileLoader.setCacheExpirationTime(-1);
 		onlineFileLoader.setDataLoader(tlDataLoader());
 		onlineFileLoader.setFileCacheDirectory(tlCacheDirectory());
 		return Sha2FileCacheDataLoader.initSha2DailyUpdateDataLoader(onlineFileLoader);
+	}
+
+	@Bean
+	public DSSFileLoader onlineLoader() {
+		FileCacheDataLoader onlineFileLoader = new FileCacheDataLoader();
+		onlineFileLoader.setCacheExpirationTime(-1);
+		onlineFileLoader.setDataLoader(tlDataLoader());
+		onlineFileLoader.setFileCacheDirectory(tlCacheDirectory());
+		return onlineFileLoader;
 	}
 
 	@Bean
@@ -881,7 +906,12 @@ public class DSSBeanConfig {
 		LoTEValidationJob job = new LoTEValidationJob();
 		job.setTrustedEntitiesCertificateSource(trustedEntitiesListSource());
 		if (loteEnabled) {
-			job.setLoLoTESources(loloteSource());
+			if (Utils.isStringNotEmpty(loloteUrl)) {
+				job.setLoLoTESources(loloteSource());
+			}
+			if (Utils.isCollectionNotEmpty(loteUrls)) {
+				job.setLoTESources(loteSources());
+			}
 		}
 		job.setOfflineDataLoader(offlineLoader());
 		job.setOnlineDataLoader(onlineLoader());
@@ -895,7 +925,7 @@ public class DSSBeanConfig {
 
 	public LoLoTESource loloteSource() {
 		LoLoTESource listSource = new LoLoTESource();
-		listSource.setUrl(loteUrl);
+		listSource.setUrl(loloteUrl);
 		listSource.setCertificateSource(loteTrustedKeyStore());
 		listSource.setLotePredicate(otherListPointer ->
 				loteListTypes != null && loteListTypes.contains(otherListPointer.getType()));
@@ -912,6 +942,16 @@ public class DSSBeanConfig {
 			}
 		}
 		return null;
+	}
+
+	public LoTESource[] loteSources() {
+		LoTESource[] loteSources = new LoTESource[loteUrls.size()];
+		for (int i = 0; i < loteUrls.size(); i++) {
+			loteSources[i] = new LoTESource();
+			loteSources[i].setUrl(loteUrls.get(i));
+			loteSources[i].setCertificateSource(loteTrustedKeyStore());
+		}
+		return loteSources;
 	}
 
 	@Bean
