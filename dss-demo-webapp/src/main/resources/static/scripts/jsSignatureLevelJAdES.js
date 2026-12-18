@@ -44,12 +44,12 @@ function loadSignatureLevels(serializationType) {
 
 function loadBase64UrlEncodedEtsiU(signatureLevel) {
     switch(signatureLevel) {
-      case "JAdES_BASELINE_B":
-      case "JAdES_BASELINE_LTA":
+      case "JAdES-BASELINE-B":
+      case "JAdES-BASELINE-LTA":
         disableBase64UrlEncodedEtsiU(true);
         break;
-      case "JAdES_BASELINE_T":
-      case "JAdES_BASELINE_LT":
+      case "JAdES-BASELINE-T":
+      case "JAdES-BASELINE-LT":
         disableBase64UrlEncodedEtsiU(false);
         break;
       default:
@@ -62,10 +62,10 @@ function disableBase64UrlEncodedEtsiU(disable) {
     var $base64UrlEncodedEtsiUHidden = $('input[name="base64UrlEncodedEtsiU"][type="hidden"]');
     if (disable) {
         $base64UrlEncodedEtsiU.prop('checked', true);
-        $base64UrlEncodedEtsiU.attr("disabled", true);
-        $base64UrlEncodedEtsiUHidden.attr("disabled", false);
+        $base64UrlEncodedEtsiU.prop("disabled", true);
+        $base64UrlEncodedEtsiUHidden.prop("disabled", false);
     } else {
-        $base64UrlEncodedEtsiU.attr("disabled", false);
-        $base64UrlEncodedEtsiUHidden.attr("disabled", true);
+        $base64UrlEncodedEtsiU.prop("disabled", false);
+        $base64UrlEncodedEtsiUHidden.prop("disabled", true);
     }
 }
