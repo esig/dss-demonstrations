@@ -41,7 +41,7 @@ name: DSS Demonstrations
 platforms:
   - windows
   - linux
-releaseDate: '2026-10-14'
+releaseDate: '2026-12-18'
 softwareType: standalone/other
 url: 'https://code.europa.eu/dit/dss-demonstrations.git'
-softwareVersion: '6.5.1'
+softwareVersion: '6.6.RC1'
