@@ -58,7 +58,7 @@
 				
 				<!-- Other LoTEs -->
 				<div class="table-container row" th:if="${not #lists.isEmpty(summary.otherLoTEInfos)}">
-					<h2 th:text=#{label.summary.lote.info.other.header}></h2>
+					<h2 th:if="${not #lists.isEmpty(summary.getLoLoTEInfos())}" th:text=#{label.summary.lote.info.other.header}></h2>
 					<table class="tl-summary summary-table table accordion">
 						<thead th:replace="~{fragment/lote-info :: lote-info-header()}"></thead>
 						
